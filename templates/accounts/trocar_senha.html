@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Trocar Senha{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <a href="/" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+  <h1 class="text-2xl font-bold text-gray-800">Trocar Senha</h1>
+</div>
+<div class="max-w-md bg-white rounded-xl shadow p-6">
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label class="block text-sm font-medium text-gray-700 mb-1">{{ field.label }}</label>
+      <input type="password" name="{{ field.html_name }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none" required>
+      {% if field.errors %}<p class="text-red-500 text-xs mt-1">{{ field.errors|join:', ' }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-lg text-sm font-semibold">
+      <i class="fa fa-key mr-1"></i>Alterar Senha
+    </button>
+  </form>
+</div>
+{% endblock %}

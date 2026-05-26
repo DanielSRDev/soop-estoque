@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Relatorio de Estoque{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="{% url 'relatorios:dashboard' %}" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+    <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-warehouse mr-2 text-orange-500"></i>Relatorio de Estoque</h1>
+  </div>
+  <a href="{% url 'relatorios:exportar_estoque' %}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+    <i class="fa fa-file-excel mr-1"></i>Exportar XLSX
+  </a>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+      <tr>
+        <th class="px-4 py-3 text-left">Codigo</th>
+        <th class="px-4 py-3 text-left">Produto</th>
+        <th class="px-4 py-3 text-left">Categoria</th>
+        <th class="px-4 py-3 text-center">Qtd Atual</th>
+        <th class="px-4 py-3 text-center">Minimo</th>
+        <th class="px-4 py-3 text-right">Preco Venda</th>
+        <th class="px-4 py-3 text-right">Valor em Estoque</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for e in estoques %}
+      <tr class="hover:bg-gray-50 {% if e.quantidade_atual <= e.produto.estoque_minimo %}bg-red-50{% endif %}">
+        <td class="px-4 py-3 font-mono text-xs text-gray-500">{{ e.produto.codigo_interno }}</td>
+        <td class="px-4 py-3 font-medium">{{ e.produto.nome }}
+          {% if e.quantidade_atual <= e.produto.estoque_minimo %}<span class="ml-1 text-red-500 text-xs"><i class="fa fa-triangle-exclamation"></i></span>{% endif %}
+        </td>
+        <td class="px-4 py-3 text-gray-500">{{ e.produto.categoria.nome }}</td>
+        <td class="px-4 py-3 text-center font-bold {% if e.quantidade_atual <= e.produto.estoque_minimo %}text-red-600{% endif %}">{{ e.quantidade_atual }}</td>
+        <td class="px-4 py-3 text-center text-gray-400">{{ e.produto.estoque_minimo }}</td>
+        <td class="px-4 py-3 text-right">R$ {{ e.produto.preco_venda }}</td>
+        <td class="px-4 py-3 text-right font-semibold">R$ {{ e.produto.preco_venda|floatformat:2 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Nenhum produto no estoque.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

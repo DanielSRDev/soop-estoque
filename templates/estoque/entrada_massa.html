@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Entrada em Massa{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="{% url 'estoque:estoque_list' %}" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+    <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-boxes-stacked mr-2 text-orange-500"></i>Entrada em Massa</h1>
+  </div>
+  <a href="{% url 'estoque:template_csv' %}"
+    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+    <i class="fa fa-download mr-1"></i>Baixar Template CSV
+  </a>
+</div>
+
+<!-- Abas -->
+<div x-data="{ aba: 'form' }" class="space-y-4">
+  <div class="bg-white rounded-xl shadow">
+    <div class="flex border-b">
+      <button @click="aba = 'form'"
+        :class="aba === 'form' ? 'border-b-2 border-orange-500 text-orange-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+        class="px-6 py-3 text-sm transition">
+        <i class="fa fa-table mr-1"></i>Formulario por Produto
+      </button>
+      <button @click="aba = 'csv'"
+        :class="aba === 'csv' ? 'border-b-2 border-orange-500 text-orange-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+        class="px-6 py-3 text-sm transition">
+        <i class="fa fa-file-csv mr-1"></i>Upload CSV
+      </button>
+    </div>
+
+    <!-- ABA FORMULARIO -->
+    <div x-show="aba === 'form'" class="p-5">
+      <form method="post" id="form-massa">
+        {% csrf_token %}
+        <input type="hidden" name="modo" value="form">
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Motivo da entrada</label>
+          <input type="text" name="motivo" value="Entrada em massa"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm max-w-md">
+        </div>
+
+        <div class="overflow-x-auto" x-data="entradaMassa()">
+          <table class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+            <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+              <tr>
+                <th class="px-4 py-3 text-left w-2/3">Produto</th>
+                <th class="px-4 py-3 text-center w-1/4">Quantidade</th>
+                <th class="px-4 py-3 w-16"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(linha, i) in linhas" :key="i">
+                <tr class="border-t border-gray-100">
+                  <td class="px-4 py-2">
+                    <select :name="'produto_id'" class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
+                      x-model="linha.produto_id" required>
+                      <option value="">Selecione o produto...</option>
+                      {% for p in produtos %}
+                      <option value="{{ p.pk }}" data-estoque="{{ p.estoque_atual }}">
+                        {{ p.codigo_interno }} — {{ p.nome }}
+                        (Estoque: {{ p.estoque_atual }})
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </td>
+                  <td class="px-4 py-2">
+                    <input type="number" :name="'quantidade'" x-model="linha.quantidade"
+                      min="1" placeholder="0"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-center" required>
+                  </td>
+                  <td class="px-4 py-2 text-center">
+                    <button type="button" @click="removerLinha(i)"
+                      class="text-red-400 hover:text-red-600 text-xs" x-show="linhas.length > 1">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-gray-200 bg-gray-50">
+                <td colspan="3" class="px-4 py-2">
+                  <button type="button" @click="adicionarLinha()"
+                    class="text-blue-600 hover:text-blue-800 text-sm font-semibold">
+                    <i class="fa fa-plus mr-1"></i>Adicionar linha
+                  </button>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="mt-4 flex justify-end gap-3">
+            <a href="{% url 'estoque:estoque_list' %}"
+              class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg text-sm font-semibold">
+              Cancelar
+            </a>
+            <button type="submit"
+              class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg text-sm font-semibold">
+              <i class="fa fa-boxes-stacked mr-1"></i>Registrar Entradas (<span x-text="linhas.length"></span> produto(s))
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- ABA CSV -->
+    <div x-show="aba === 'csv'" class="p-5" style="display:none">
+      <div class="max-w-lg">
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 text-sm text-blue-800">
+          <p class="font-semibold mb-1"><i class="fa fa-circle-info mr-1"></i>Formato do arquivo CSV</p>
+          <p class="font-mono bg-white rounded px-2 py-1 mt-1">codigo_interno,quantidade</p>
+          <p class="font-mono bg-white rounded px-2 py-1">PROD001,50</p>
+          <p class="font-mono bg-white rounded px-2 py-1">PROD002,30</p>
+          <p class="mt-2">
+            <a href="{% url 'estoque:template_csv' %}" class="text-blue-700 hover:underline font-semibold">
+              <i class="fa fa-download mr-1"></i>Baixar template com todos os produtos ja preenchidos
+            </a>
+          </p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="modo" value="csv">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Motivo da entrada</label>
+            <input type="text" name="motivo" value="Entrada via CSV"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Arquivo CSV</label>
+            <input type="file" name="arquivo_csv" accept=".csv"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div class="flex gap-3">
+            <a href="{% url 'estoque:estoque_list' %}"
+              class="flex-1 text-center bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-lg text-sm font-semibold">
+              Cancelar
+            </a>
+            <button type="submit"
+              class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-lg text-sm font-semibold">
+              <i class="fa fa-upload mr-1"></i>Importar CSV
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function entradaMassa() {
+  return {
+    linhas: [{ produto_id: '', quantidade: '' }],
+    adicionarLinha() { this.linhas.push({ produto_id: '', quantidade: '' }); },
+    removerLinha(i) { if (this.linhas.length > 1) this.linhas.splice(i, 1); },
+  };
+}
+</script>
+{% endblock %}

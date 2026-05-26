@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Categorias{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="{% url 'produtos:produto_list' %}" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+    <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-tags mr-2 text-purple-600"></i>Categorias</h1>
+  </div>
+  <a href="{% url 'produtos:categoria_create' %}" class="bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg font-semibold text-sm">
+    <i class="fa fa-plus mr-1"></i>Nova Categoria
+  </a>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+      <tr>
+        <th class="px-4 py-3 text-left">Nome</th>
+        <th class="px-4 py-3 text-center">Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for cat in categorias %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 font-medium">{{ cat.nome }}</td>
+        <td class="px-4 py-3 text-center">
+          <span class="px-2 py-1 rounded-full text-xs {% if cat.ativo %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+            {% if cat.ativo %}Ativa{% else %}Inativa{% endif %}
+          </span>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="2" class="px-4 py-8 text-center text-gray-400">Nenhuma categoria cadastrada.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

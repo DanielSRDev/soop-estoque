@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Relatorio de Vendas{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="{% url 'relatorios:dashboard' %}" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+    <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-chart-line mr-2 text-green-600"></i>Relatorio de Vendas</h1>
+  </div>
+  <a href="{% url 'relatorios:exportar_vendas' %}?data_ini={{ data_ini }}&data_fim={{ data_fim }}"
+    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+    <i class="fa fa-file-excel mr-1"></i>Exportar XLSX
+  </a>
+</div>
+
+<div class="bg-white rounded-xl shadow mb-4 p-4">
+  <form method="get" class="flex gap-2 items-end">
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">De</label>
+      <input type="date" name="data_ini" value="{{ data_ini }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Ate</label>
+      <input type="date" name="data_fim" value="{{ data_fim }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+    </div>
+    <button type="submit" class="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm">Filtrar</button>
+  </form>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 border-green-500">
+    <p class="text-sm text-gray-500">Total no Periodo</p>
+    <p class="text-2xl font-bold">R$ {{ totais.total|default:"0.00" }}</p>
+    <p class="text-xs text-gray-400">{{ totais.qtd|default:0 }} venda(s)</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 border-red-400">
+    <p class="text-sm text-gray-500">Total de Descontos</p>
+    <p class="text-2xl font-bold text-red-500">R$ {{ totais.desconto|default:"0.00" }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 border-blue-500">
+    <p class="text-sm text-gray-500">Por Forma de Pagamento</p>
+    {% for f in por_forma %}
+    <p class="text-xs text-gray-600">{{ f.forma_pagamento }}: <span class="font-semibold">R$ {{ f.total }}</span></p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+      <tr>
+        <th class="px-4 py-3 text-left">#</th>
+        <th class="px-4 py-3 text-left">Data</th>
+        <th class="px-4 py-3 text-left">Cliente</th>
+        <th class="px-4 py-3 text-left">Vendedor</th>
+        <th class="px-4 py-3 text-left">Pagamento</th>
+        <th class="px-4 py-3 text-right">Desconto</th>
+        <th class="px-4 py-3 text-right">Total</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for v in vendas %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 font-mono text-xs">#{{ v.pk }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ v.finalizado_em|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3">{{ v.cliente.nome|default:"Consumidor Final" }}</td>
+        <td class="px-4 py-3">{{ v.usuario.nome }}</td>
+        <td class="px-4 py-3">{{ v.get_forma_pagamento_display }}</td>
+        <td class="px-4 py-3 text-right text-red-500">R$ {{ v.desconto }}</td>
+        <td class="px-4 py-3 text-right font-semibold">R$ {{ v.valor_total }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Nenhuma venda no periodo.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

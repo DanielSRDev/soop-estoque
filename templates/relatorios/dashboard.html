@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-chart-bar mr-2 text-blue-700"></i>Dashboard</h1>
+  <a href="{% url 'vendas:venda_nova' %}"
+    class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold transition">
+    <i class="fa fa-plus mr-1"></i>Nova Venda
+  </a>
+</div>
+
+<!-- Cards resumo -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 border-blue-600">
+    <p class="text-sm text-gray-500 mb-1">Vendas de Hoje</p>
+    <p class="text-3xl font-bold text-gray-800">R$ {{ vendas_hoje.total|default:"0.00" }}</p>
+    <p class="text-sm text-gray-500 mt-1">{{ vendas_hoje.qtd|default:0 }} venda(s)</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 border-green-500">
+    <p class="text-sm text-gray-500 mb-1">Vendas do Mes</p>
+    <p class="text-3xl font-bold text-gray-800">R$ {{ vendas_mes.total|default:"0.00" }}</p>
+    <p class="text-sm text-gray-500 mt-1">{{ vendas_mes.qtd|default:0 }} venda(s)</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 border-l-4 {% if alertas_estoque > 0 %}border-red-500{% else %}border-gray-300{% endif %}">
+    <p class="text-sm text-gray-500 mb-1">Alertas de Estoque</p>
+    <p class="text-3xl font-bold {% if alertas_estoque > 0 %}text-red-600{% else %}text-gray-800{% endif %}">
+      {{ alertas_estoque }}
+    </p>
+    <p class="text-sm text-gray-500 mt-1">
+      {% if alertas_estoque > 0 %}
+      <a href="{% url 'estoque:estoque_baixo' %}" class="text-red-500 hover:underline">Ver produtos com estoque baixo</a>
+      {% else %}
+      Nenhum alerta
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Atalhos rapidos -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+  <a href="{% url 'vendas:venda_list' %}" class="bg-white rounded-xl shadow p-5 hover:shadow-md transition text-center">
+    <i class="fa fa-cash-register text-3xl text-blue-600 mb-2"></i>
+    <p class="font-semibold text-gray-700">Vendas</p>
+  </a>
+  <a href="{% url 'produtos:produto_list' %}" class="bg-white rounded-xl shadow p-5 hover:shadow-md transition text-center">
+    <i class="fa fa-box text-3xl text-purple-600 mb-2"></i>
+    <p class="font-semibold text-gray-700">Produtos</p>
+  </a>
+  <a href="{% url 'estoque:estoque_list' %}" class="bg-white rounded-xl shadow p-5 hover:shadow-md transition text-center">
+    <i class="fa fa-warehouse text-3xl text-orange-500 mb-2"></i>
+    <p class="font-semibold text-gray-700">Estoque</p>
+  </a>
+  <a href="{% url 'relatorios:vendas' %}" class="bg-white rounded-xl shadow p-5 hover:shadow-md transition text-center">
+    <i class="fa fa-file-excel text-3xl text-green-600 mb-2"></i>
+    <p class="font-semibold text-gray-700">Relatorios</p>
+  </a>
+</div>
+{% endblock %}

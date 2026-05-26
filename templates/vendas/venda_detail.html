@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Venda #{{ venda.pk }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="{% url 'vendas:venda_list' %}" class="text-gray-400 hover:text-gray-600"><i class="fa fa-arrow-left"></i></a>
+    <h1 class="text-2xl font-bold text-gray-800">Venda #{{ venda.pk }}</h1>
+    <span class="px-3 py-1 rounded-full text-sm font-semibold
+      {% if venda.status == 'FINALIZADA' %}bg-green-100 text-green-700
+      {% elif venda.status == 'ABERTA' %}bg-yellow-100 text-yellow-700
+      {% elif venda.status == 'CANCELADA' %}bg-red-100 text-red-700
+      {% else %}bg-gray-100 text-gray-600{% endif %}">
+      {{ venda.get_status_display }}
+    </span>
+  </div>
+  <div class="flex gap-2">
+    {% if venda.status == 'ABERTA' %}
+    <button onclick="document.getElementById('modal-cancelar').classList.remove('hidden')"
+      class="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">
+      <i class="fa fa-ban mr-1"></i>Cancelar
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <!-- Itens da venda -->
+  <div class="lg:col-span-2 space-y-4">
+
+    {% if venda.status == 'ABERTA' %}
+    <div class="bg-white rounded-xl shadow p-4">
+      <h2 class="font-semibold text-gray-700 mb-3"><i class="fa fa-plus-circle mr-1 text-blue-600"></i>Adicionar Produto</h2>
+      <form method="post" action="{% url 'vendas:adicionar_item' venda.pk %}">
+        {% csrf_token %}
+        <div class="flex gap-2">
+          <select name="produto" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm" required>
+            <option value="">Selecione um produto...</option>
+            {% for p in form_item.produto.field.queryset %}
+            <option value="{{ p.pk }}">{{ p.nome }} — R$ {{ p.preco_venda }} (Estoque: {{ p.estoque_atual }})</option>
+            {% endfor %}
+          </select>
+          <input type="number" name="quantidade" value="1" min="1"
+            class="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm text-center">
+          <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+            <i class="fa fa-plus"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+      <div class="px-4 py-3 border-b font-semibold text-gray-700">
+        <i class="fa fa-list mr-1 text-gray-500"></i>Itens
+      </div>
+      <table class="w-full text-sm" id="tabela-itens">
+        <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+          <tr>
+            <th class="px-4 py-3 text-left">Produto</th>
+            <th class="px-4 py-3 text-center">Qtd</th>
+            <th class="px-4 py-3 text-right">Unit.</th>
+            <th class="px-4 py-3 text-right">Total</th>
+            {% if venda.status == 'ABERTA' %}<th class="px-4 py-3"></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for item in venda.itens.all %}
+          <tr>
+            <td class="px-4 py-3">{{ item.produto.nome }}</td>
+            <td class="px-4 py-3 text-center">{{ item.quantidade }}</td>
+            <td class="px-4 py-3 text-right">R$ {{ item.valor_unitario }}</td>
+            <td class="px-4 py-3 text-right font-semibold">R$ {{ item.valor_total }}</td>
+            {% if venda.status == 'ABERTA' %}
+            <td class="px-4 py-3 text-center">
+              <form method="post" action="{% url 'vendas:remover_item' venda.pk item.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="text-red-400 hover:text-red-600 text-xs">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </form>
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Nenhum item adicionado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Painel lateral -->
+  <div class="space-y-4">
+    <!-- Resumo financeiro -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h2 class="font-semibold text-gray-700 mb-3"><i class="fa fa-receipt mr-1 text-gray-500"></i>Resumo</h2>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>R$ {{ venda.valor_bruto }}</span></div>
+        <div class="flex justify-between"><span class="text-gray-500">Desconto</span><span class="text-red-500">- R$ {{ venda.desconto }}</span></div>
+        <div class="flex justify-between border-t pt-2 font-bold text-base">
+          <span>Total</span><span class="text-blue-700">R$ {{ venda.valor_total }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cliente -->
+    <div class="bg-white rounded-xl shadow p-4 text-sm">
+      <p class="font-semibold text-gray-700 mb-1"><i class="fa fa-user mr-1 text-gray-500"></i>Cliente</p>
+      <p class="text-gray-600">{{ venda.cliente.nome|default:"Consumidor Final" }}</p>
+    </div>
+
+    <!-- Desconto -->
+    {% if venda.status == 'ABERTA' %}
+    <div class="bg-white rounded-xl shadow p-4">
+      <h2 class="font-semibold text-gray-700 mb-3"><i class="fa fa-tag mr-1 text-gray-500"></i>Desconto</h2>
+      <form method="post" action="{% url 'vendas:aplicar_desconto' venda.pk %}">
+        {% csrf_token %}
+        <div class="flex gap-2">
+          <input type="number" name="desconto" step="0.01" min="0" placeholder="R$ 0.00"
+            class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+          <button type="submit" class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg text-sm">OK</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Finalizar -->
+    <div class="bg-white rounded-xl shadow p-4">
+      <h2 class="font-semibold text-gray-700 mb-3"><i class="fa fa-check-circle mr-1 text-green-600"></i>Finalizar Venda</h2>
+      <form method="post" action="{% url 'vendas:finalizar_venda' venda.pk %}">
+        {% csrf_token %}
+        <select name="forma_pagamento" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3" required>
+          <option value="">Forma de pagamento...</option>
+          <option value="DINHEIRO">Dinheiro</option>
+          <option value="PIX">Pix</option>
+          <option value="CARTAO_DEBITO">Cartao de Debito</option>
+          <option value="CARTAO_CREDITO">Cartao de Credito</option>
+          <option value="BOLETO">Boleto</option>
+        </select>
+        <button type="submit"
+          class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition">
+          <i class="fa fa-check mr-1"></i>Finalizar — R$ {{ venda.valor_total }}
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal cancelar -->
+<div id="modal-cancelar" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+    <h3 class="text-lg font-bold mb-3 text-red-700"><i class="fa fa-ban mr-2"></i>Cancelar Venda</h3>
+    <form method="post" action="{% url 'vendas:cancelar_venda' venda.pk %}">
+      {% csrf_token %}
+      <textarea name="motivo" rows="3" placeholder="Motivo do cancelamento (opcional)"
+        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-3"></textarea>
+      <div class="flex gap-2">
+        <button type="button" onclick="document.getElementById('modal-cancelar').classList.add('hidden')"
+          class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg text-sm">Voltar</button>
+        <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm font-semibold">
+          Confirmar Cancelamento
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

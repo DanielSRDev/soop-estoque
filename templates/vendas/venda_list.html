@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Vendas{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-cash-register mr-2 text-blue-700"></i>Vendas</h1>
+  <a href="{% url 'vendas:venda_nova' %}"
+    class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-semibold transition">
+    <i class="fa fa-plus mr-1"></i>Nova Venda
+  </a>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <div class="px-4 py-3 border-b flex gap-2">
+    {% for status, label in venda.STATUS_CHOICES|default:"" %}{% endfor %}
+    <a href="?status=" class="px-3 py-1 rounded-full text-sm {% if not request.GET.status %}bg-blue-700 text-white{% else %}bg-gray-100 text-gray-600 hover:bg-gray-200{% endif %}">Todas</a>
+    <a href="?status=ABERTA" class="px-3 py-1 rounded-full text-sm {% if request.GET.status == 'ABERTA' %}bg-yellow-500 text-white{% else %}bg-gray-100 text-gray-600 hover:bg-gray-200{% endif %}">Abertas</a>
+    <a href="?status=FINALIZADA" class="px-3 py-1 rounded-full text-sm {% if request.GET.status == 'FINALIZADA' %}bg-green-600 text-white{% else %}bg-gray-100 text-gray-600 hover:bg-gray-200{% endif %}">Finalizadas</a>
+    <a href="?status=CANCELADA" class="px-3 py-1 rounded-full text-sm {% if request.GET.status == 'CANCELADA' %}bg-red-600 text-white{% else %}bg-gray-100 text-gray-600 hover:bg-gray-200{% endif %}">Canceladas</a>
+  </div>
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+      <tr>
+        <th class="px-4 py-3 text-left">#</th>
+        <th class="px-4 py-3 text-left">Data</th>
+        <th class="px-4 py-3 text-left">Cliente</th>
+        <th class="px-4 py-3 text-left">Vendedor</th>
+        <th class="px-4 py-3 text-left">Status</th>
+        <th class="px-4 py-3 text-right">Total</th>
+        <th class="px-4 py-3 text-center">Acao</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for venda in vendas %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 font-mono">#{{ venda.pk }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ venda.criado_em|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3">{{ venda.cliente.nome|default:"Consumidor Final" }}</td>
+        <td class="px-4 py-3">{{ venda.usuario.nome }}</td>
+        <td class="px-4 py-3">
+          <span class="px-2 py-1 rounded-full text-xs font-semibold
+            {% if venda.status == 'FINALIZADA' %}bg-green-100 text-green-700
+            {% elif venda.status == 'ABERTA' %}bg-yellow-100 text-yellow-700
+            {% elif venda.status == 'CANCELADA' %}bg-red-100 text-red-700
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ venda.get_status_display }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-right font-semibold">R$ {{ venda.valor_total }}</td>
+        <td class="px-4 py-3 text-center">
+          <a href="{% url 'vendas:venda_detail' venda.pk %}" class="text-blue-600 hover:text-blue-800">
+            <i class="fa fa-eye"></i>
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Nenhuma venda encontrada.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if is_paginated %}
+  <div class="px-4 py-3 border-t flex justify-center gap-1">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">Anterior</a>
+    {% endif %}
+    <span class="px-3 py-1">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">Proxima</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

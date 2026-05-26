@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Estoque{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-gray-800"><i class="fa fa-warehouse mr-2 text-orange-500"></i>Estoque Atual</h1>
+  <div class="flex gap-2">
+    <a href="{% url 'estoque:estoque_baixo' %}" class="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold">
+      <i class="fa fa-triangle-exclamation mr-1"></i>Estoque Baixo
+    </a>
+    <a href="{% url 'estoque:movimentacao_list' %}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold">
+      <i class="fa fa-history mr-1"></i>Historico
+    </a>
+    <a href="{% url 'estoque:entrada_massa' %}" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+      <i class="fa fa-boxes-stacked mr-1"></i>Entrada em Massa
+    </a>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+      <tr>
+        <th class="px-4 py-3 text-left">Produto</th>
+        <th class="px-4 py-3 text-left">Categoria</th>
+        <th class="px-4 py-3 text-center">Qtd Atual</th>
+        <th class="px-4 py-3 text-center">Minimo</th>
+        <th class="px-4 py-3 text-left">Local</th>
+        <th class="px-4 py-3 text-center">Acoes</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for e in estoques %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3">
+          <a href="{% url 'produtos:produto_detail' e.produto.pk %}" class="font-medium hover:text-orange-600">{{ e.produto.nome }}</a>
+          <p class="text-gray-400 text-xs font-mono">{{ e.produto.codigo_interno }}</p>
+        </td>
+        <td class="px-4 py-3 text-gray-500">{{ e.produto.categoria.nome }}</td>
+        <td class="px-4 py-3 text-center">
+          <span class="font-bold text-lg {% if e.quantidade_atual <= e.produto.estoque_minimo %}text-red-600{% else %}text-gray-800{% endif %}">
+            {{ e.quantidade_atual }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-center text-gray-400">{{ e.produto.estoque_minimo }}</td>
+        <td class="px-4 py-3 text-gray-500 text-xs">{{ e.local_estoque|default:"—" }}</td>
+        <td class="px-4 py-3">
+          <div class="flex justify-center gap-1" x-data="{ open: false }">
+            <form method="post" action="{% url 'estoque:entrada' e.produto.pk %}" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="quantidade" value="1">
+              <input type="hidden" name="motivo" value="Entrada manual">
+              <button type="submit" class="bg-green-100 hover:bg-green-200 text-green-700 px-2 py-1 rounded text-xs font-semibold" title="Entrada">
+                <i class="fa fa-plus"></i>
+              </button>
+            </form>
+            <form method="post" action="{% url 'estoque:saida' e.produto.pk %}" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="quantidade" value="1">
+              <input type="hidden" name="motivo" value="Saida manual">
+              <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded text-xs font-semibold" title="Saida">
+                <i class="fa fa-minus"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Nenhum produto no estoque.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if is_paginated %}
+  <div class="px-4 py-3 border-t flex justify-center gap-1">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">Anterior</a>{% endif %}
+    <span class="px-3 py-1">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200">Proxima</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
